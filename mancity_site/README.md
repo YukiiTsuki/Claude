@@ -41,6 +41,10 @@ python -m http.server 8000 --directory mancity_site/site
 
 然後打開 http://localhost:8000 。
 
+## 參考資料
+
+- [2026/27 歐冠淘汰階段規則](docs/ucl-2026-27-knockout-rules.md)：附加賽、主客場、日期，以及網頁的對應支援
+
 ## 自動更新（cron-job.org）
 
 GitHub 內建排程延遲太嚴重，改由 [cron-job.org](https://cron-job.org) 在台灣時間週日到週四 08:30 觸發 workflow（cron：`30 8 * * 0-4`）。
