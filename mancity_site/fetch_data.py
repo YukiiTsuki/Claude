@@ -119,6 +119,9 @@ def simplify_match(ev: dict, league: str) -> dict:
         if gf is not None and state != "pre"
         else None,
         "result": result,
+        "leg": (comp.get("leg") or {}).get("displayValue"),  # "1st Leg" / "2nd Leg" in two-legged ties
+        # True/False once a two-legged tie is decided (ESPN marks the 2nd leg)
+        "advance": city.get("advance") if state == "post" and "advance" in city else None,
         "homeTeam": sides["home"]["team"].get("displayName", ""),
         "awayTeam": sides["away"]["team"].get("displayName", ""),
     }
@@ -160,7 +163,26 @@ def build_matches() -> list[dict]:
                 except Exception as exc:  # goals are a nice-to-have; keep the match
                     print(f"note: no goal details for {m['id']}: {exc}", file=sys.stderr)
             matches.append(m)
-    return sorted(matches, key=lambda m: m["date"])
+    matches.sort(key=lambda m: m["date"])
+    add_aggregates(matches)
+    return matches
+
+
+def add_aggregates(matches: list[dict]) -> None:
+    """For each finished 2nd leg, sum both legs against the same opponent in the same round."""
+    for m in matches:
+        if m.get("leg") != "2nd Leg" or not m.get("score"):
+            continue
+        first = next((x for x in matches if x.get("leg") == "1st Leg" and x["competition"] == m["competition"]
+                      and x["round"] == m["round"] and x["opponent"]["id"] == m["opponent"]["id"] and x.get("score")), None)
+        if not first:
+            continue
+        agg_for = first["score"]["for"] + m["score"]["for"]
+        agg_against = first["score"]["against"] + m["score"]["against"]
+        advanced = m.get("advance")
+        if advanced is None and m["state"] == "post" and agg_for != agg_against:
+            advanced = agg_for > agg_against
+        m["aggregate"] = {"for": agg_for, "against": agg_against, "advanced": advanced}
 
 
 def build_league() -> dict:
@@ -378,6 +400,7 @@ def build_ucl(today: datetime) -> dict:
             "away": team_info(sides["away"]["team"]),
             "score": [hs, as_] if state == "in" else None,
             "venue": (comp.get("venue") or {}).get("fullName", ""),
+            "leg": (comp.get("leg") or {}).get("displayValue"),
         })
     return {"name": group.get("name", "League Phase"), "table": table, "fixtures": fixtures}
 

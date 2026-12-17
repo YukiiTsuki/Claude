@@ -90,6 +90,23 @@ function goalsBlock(m) {
   return `<div class="goal-cols" aria-label="Goals">${list(home, "home")}${list(away, "away")}</div>`;
 }
 
+/* ---------- Two-legged ties ---------- */
+function firstLegOf(m, data) {
+  return data.matches.find((x) => x.leg === "1st Leg" && x.competition === m.competition &&
+    x.round === m.round && x.opponent.id === m.opponent.id && x.score);
+}
+function tieBlock(m, data) {
+  if (m.leg !== "2nd Leg") return "";
+  if (m.aggregate) {
+    const a = m.aggregate;
+    const badge = a.advanced === true ? `<span class="tie-badge adv">✓ Advanced</span>`
+      : a.advanced === false ? `<span class="tie-badge out">✕ Eliminated</span>` : "";
+    return `<div class="tie">Aggregate: Man City <b>${a.for}–${a.against}</b>${badge}</div>`;
+  }
+  const first = firstLegOf(m, data);
+  return first ? `<div class="tie">1st leg: Man City <b>${first.score.for}–${first.score.against}</b></div>` : "";
+}
+
 /* ---------- Match card ---------- */
 function matchCard(m, data, now, { highlight = false } = {}) {
   const date = new Date(m.date);
@@ -126,9 +143,10 @@ function matchCard(m, data, now, { highlight = false } = {}) {
       <div class="mid">${mid}</div>
       <div class="side"><img src="${esc(away.logo)}" alt="" loading="lazy"><span>${esc(away.name)}</span></div>
     </div>
+    ${tieBlock(m, data)}
     ${goalsBlock(m)}
     <div class="card-bottom">
-      <span>${esc([m.round, m.venue].filter(Boolean).join(" · "))}</span>
+      <span>${esc([m.round, m.leg, m.venue].filter(Boolean).join(" · "))}</span>
       ${right}
     </div>
   </article>`;
@@ -270,7 +288,7 @@ function renderUcl(data) {
         <td class="fx-home"><div class="opp right">${esc(f.home.short || f.home.name)}<img src="${esc(f.home.logo)}" alt="" loading="lazy"></div></td>
         <td class="fx-time">${mid}</td>
         <td class="fx-away"><div class="opp"><img src="${esc(f.away.logo)}" alt="" loading="lazy">${esc(f.away.short || f.away.name)}</div></td>
-        <td class="rd venue">${esc(f.venue)}</td>
+        <td class="rd venue">${esc([f.leg, f.venue].filter(Boolean).join(" · "))}</td>
       </tr>`;
     }).join("");
     $("#ucl-fixtures").innerHTML = `<tbody>${rows || `<tr><td>No upcoming Champions League matches.</td></tr>`}</tbody>`;
@@ -379,7 +397,8 @@ function renderFixtures(data, filter) {
     const pens = penText(m);
     const sc = m.state === "pre"
       ? fmtTime.format(d)
-      : `${scoreText(m)}${pens ? ` <span class="muted">(${esc(pens)})</span>` : ""}`;
+      : `${scoreText(m)}${pens ? ` <span class="muted">(${esc(pens)})</span>` : ""}${
+        m.aggregate ? ` <span class="muted">agg ${m.aggregate.for}–${m.aggregate.against}</span>` : ""}`;
     const res = m.result ? `<span class="res ${m.result}">${m.result}</span>` : (m.state === "in" ? `<span class="countdown">Live</span>` : "");
     return `${head}<tr class="${m.state === "pre" ? "upcoming" : ""}">
       <td>${esc(fmtDay.format(d))}</td>
@@ -388,7 +407,7 @@ function renderFixtures(data, filter) {
       <td><div class="opp"><img src="${esc(m.opponent.logo)}" alt="" loading="lazy">${esc(m.opponent.name)}</div></td>
       <td class="sc">${sc}</td>
       <td>${res}</td>
-      <td class="rd">${esc(m.round || m.venue)}</td>
+      <td class="rd">${esc([m.round, m.leg].filter(Boolean).join(" · ") || m.venue)}</td>
     </tr>`;
   }).join("");
   $("#fixtures").innerHTML = `<tbody>${rows || `<tr><td>No matches.</td></tr>`}</tbody>`;
