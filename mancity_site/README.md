@@ -43,7 +43,7 @@ python -m http.server 8000 --directory mancity_site/site
 
 ## 自動更新（cron-job.org）
 
-GitHub 內建排程延遲太嚴重，改由 [cron-job.org](https://cron-job.org) 每天台灣時間 08:50 觸發 workflow。
+GitHub 內建排程延遲太嚴重，改由 [cron-job.org](https://cron-job.org) 在台灣時間週日到週四 08:30 觸發 workflow（cron：`30 8 * * 0-4`）。
 
 - URL：`POST https://api.github.com/repos/YukiiTsuki/Claude/actions/workflows/mancity-site.yml/dispatches`
 - Headers：`Authorization: Bearer <fine-grained token>`、`Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2022-11-28`、`Content-Type: application/json`

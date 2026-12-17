@@ -2,7 +2,7 @@ name: Man City site (update data + deploy)
 
 on:
   # 由 cron-job.org 定時呼叫 GitHub API 觸發（GitHub 內建排程延遲太嚴重，已停用）
-  # 時段：台灣時間每天 08:50（ref: mci-match-webpage）
+  # 時段：台灣時間週日到週四 08:30（ref: mci-match-webpage）
   # 也可以在 GitHub 上手動執行
   workflow_dispatch:
   push:
